@@ -27,6 +27,29 @@ earlydetect/
 
 ---
 
+## Environment Setup (Required Before Running)
+
+Create a file called `.env` in the project root with these keys:
+```
+GEMINI_API_KEY=your-gemini-api-key-here
+GMAIL_USER=your-gmail-address@gmail.com
+GMAIL_APP_PASSWORD=your-16-character-app-password
+```
+
+**Getting a Gemini API key:**
+1. Go to [aistudio.google.com](https://aistudio.google.com)
+2. Sign in with a Google account
+3. Click "Get API Key" → Create API key
+4. Copy and paste it into `.env`
+
+**Getting a Gmail App Password:**
+1. Go to [myaccount.google.com](https://myaccount.google.com) → Security
+2. Make sure 2-Step Verification is ON
+3. Search for "App passwords" → Create one named `EarlyDetect`
+4. Copy the 16-character password into `.env` (no spaces)
+
+---
+
 ## Step-by-Step: Running Locally
 
 ### STEP 1 — Install Node.js (only needed once, ever)
@@ -69,6 +92,11 @@ must be inside `earlydetect/`).
 
 ---
 
+## Running the App
+
+This app has **two servers** that must both be running at the same time.
+You will need **two terminal windows** open simultaneously.
+
 ### STEP 3 — Open a terminal in the project folder
 
 - **Windows**: Open File Explorer, navigate to the `earlydetect` folder,
@@ -103,6 +131,7 @@ and a `package-lock.json` file. Both are normal — don't delete them.
 
 ### STEP 5 — Start the development server
 
+###Terminal 1 — Start the React frontend
 ```bash
 npm run dev
 ```
@@ -122,6 +151,25 @@ You should see the EarlyDetect app! 🎉
 
 The server has **hot reload** — whenever you save a file, the browser
 updates automatically without you needing to refresh.
+
+### Terminal 2 — Start the backend server
+
+Open a second terminal in the same project folder, then run:
+```bash
+npm run server
+```
+
+You should see:
+```
+✅ EarlyDetect proxy server running at http://localhost:3001
+```
+
+Both servers must be running at the same time for the app to work fully:
+
+| Server | Command | URL | Purpose |
+|--------|---------|-----|---------|
+| React frontend | `npm run dev` | http://localhost:5173 | The app UI |
+| Express backend | `npm run server` | http://localhost:3001 | API, database, AI calls, email |
 
 ---
 
@@ -149,6 +197,18 @@ Press `Ctrl + C` in the terminal window where the server is running.
 → The app fetches Google Fonts from the internet. Make sure you have an
   active internet connection when you first open it.
 
+**"Failed to send email" when requesting OTP**
+→ Check that `GMAIL_USER` and `GMAIL_APP_PASSWORD` are correct in `.env` and that 2-Step Verification is enabled on your Google account.
+
+**"Analysis failed" on the Reports or Analysis screen**
+→ Check that `GEMINI_API_KEY` is set correctly in `.env` and that the backend server is running in Terminal 2.
+
+**Cannot connect to server / network errors**
+→ Make sure `npm run server` is running in a second terminal. The frontend cannot work without the backend.
+
+**Database errors on startup**
+→ Delete `earlydetect.db` from the project folder and restart the server — it will be recreated automatically with fresh tables.
+
 ---
 
 ## Building for Production (optional)
@@ -170,6 +230,17 @@ npm run preview
 
 ---
 
+## What the Backend Does
+
+The backend server (`server.js`) handles everything that cannot run in the browser:
+
+- **OTP email sending** — generates a 6-digit code and sends it to the user's email via Gmail SMTP
+- **OTP verification** — checks the code and creates or retrieves the user from the database
+- **Database reads/writes** — saves and loads all user data (profile, habits, reports, symptoms, analysis) to `earlydetect.db`
+- **Gemini AI proxy** — forwards medical report images and analysis prompts to the Gemini API (direct browser-to-Gemini calls are blocked by CORS)
+
+---
+
 ## What Each Screen Does
 
 | Screen | File | Purpose |
@@ -183,26 +254,4 @@ npm run preview
 
 ---
 
-## Next Steps (Extending the App)
 
-These features would be the natural next additions to match your PDF vision:
-
-1. **Backend / Database**: Connect to a Node.js/Express or Python/FastAPI
-   backend to save user profiles. Use PostgreSQL or MongoDB for storage.
-
-2. **Real Email OTP**: Integrate an email service like SendGrid or Resend
-   to send actual OTP emails (currently the app accepts any 6-digit code).
-
-3. **Image Upload**: Add a screen where users can upload medical images
-   (skin photos, lab reports) using the HTML `<input type="file">` element,
-   then send them to a computer vision model.
-
-4. **Symptom Checker**: Add a screen with a searchable checklist of symptoms
-   using a library like Fuse.js for fuzzy search.
-
-5. **AI Risk Analysis**: Send the collected profile data to your ML model
-   via a REST API call and display the predicted disease risks on the
-   Summary screen.
-
-6. **Doctor / Hospital Finder**: After the risk analysis, show nearby
-   specialists using the Google Maps / Places API.
